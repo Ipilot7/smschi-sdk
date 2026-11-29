@@ -1,0 +1,13 @@
+'use strict';
+const fs = require('node:fs');
+const path = require('node:path');
+const root = path.resolve(__dirname, '..');
+const dist = path.join(root, 'dist');
+const source = fs.readFileSync(path.join(root, 'src/index.cjs'), 'utf8');
+const declarations = fs.readFileSync(path.join(root, 'types/index.d.ts'), 'utf8');
+const names = ['SmschiClient','SmschiApiError','SmschiProtocolError','SmschiNetworkError','SmschiTimeoutError','SmschiAbortError'];
+fs.mkdirSync(dist, { recursive: true });
+fs.writeFileSync(path.join(dist, 'index.cjs'), source);
+fs.writeFileSync(path.join(dist, 'index.mjs'), "import sdk from './index.cjs';\nexport const { " + names.join(', ') + " } = sdk;\n");
+for (const extension of ['d.ts','d.mts','d.cts']) fs.writeFileSync(path.join(dist, 'index.' + extension), declarations);
+console.log('Built CJS, ESM and TypeScript declarations');
