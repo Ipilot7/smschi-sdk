@@ -1,5 +1,9 @@
 # @smschi/sdk
 
+[![npm](https://img.shields.io/npm/v/@smschi/sdk)](https://www.npmjs.com/package/@smschi/sdk)
+
+**SDK SMSchi:** [JavaScript / TypeScript · npm](https://www.npmjs.com/package/@smschi/sdk) · [Python · PyPI](https://pypi.org/project/smschi-sdk/) · [Dart · pub.dev](https://pub.dev/packages/smschi_sdk)
+
 JavaScript/TypeScript SDK SMSchi, версия **0.1.1**. Node.js **≥22**, ESM и CommonJS, без runtime-зависимостей. Лицензия: **MIT** — полный текст в `LICENSE`.
 
 ## Установка из npm
