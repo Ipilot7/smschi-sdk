@@ -98,7 +98,7 @@ export interface RequestOptions {
 export interface WaitOptions {
   /** Default sent. failed always terminates polling and is returned, not thrown. */
   until?: 'sent' | 'delivered';
-  /** Positive finite polling interval in milliseconds; default 1000. */
+  /** Positive finite polling interval in milliseconds; default 3000. */
   pollIntervalMs?: number;
   /** Overall polling deadline in milliseconds; default 60000. */
   timeoutMs?: number;
@@ -108,7 +108,7 @@ export interface WaitOptions {
 export interface SmschiClientOptions {
   /** Required smk_ prefix followed by one or more printable non-whitespace ASCII characters (U+0021–U+007E). Sent as X-API-Key, never a bearer token. */
   apiKey: string;
-  /** Default https://smschi.uz. Origin + optional deployment prefix, without /api/v1. */
+  /** Default https://smschi.uz. Origin + optional deployment prefix, with or without /api/v1. */
   baseUrl?: string;
   /** Default 15000 ms; positive finite number. */
   timeoutMs?: number;
@@ -130,6 +130,7 @@ export interface SmsResource {
 export class SmschiClient {
   constructor(options: SmschiClientOptions);
   readonly sms: SmsResource;
+  healthCheck(options?: RequestOptions): Promise<boolean>;
   readonly sims: { list(options?: RequestOptions): Promise<Sim[]> };
   readonly devices: { list(options?: RequestOptions): Promise<Device[]> };
   /** Public HTTP endpoint; constructor still requires an API key. */

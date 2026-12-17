@@ -6,7 +6,7 @@ const load = () => require('../src/index.cjs');
 test('constructor rejects missing/unsafe credentials and unsafe URL transports without exposing secrets', () => {
   const { SmschiClient } = load();
   for (const value of [undefined, null, {}, { apiKey: '' }, { apiKey: 'jwt_not_api_key' }, { apiKey: ' smk_unit' }, { apiKey: 'smk_a\nsecret' }]) assert.throws(() => new SmschiClient(value), TypeError);
-  for (const url of ['http://example.com', 'ftp://smschi.uz', 'https://user:secret@example.com', 'https://smschi.uz?secret=1', 'https://smschi.uz/#x', 'https://smschi.uz/api/v1']) assert.throws(() => new SmschiClient({ apiKey: 'smk_private_value', baseUrl: url }), TypeError);
+  for (const url of ['http://example.com', 'ftp://smschi.uz', 'https://user:secret@example.com', 'https://smschi.uz?secret=1', 'https://smschi.uz/#x', 'https://smschi.uz/api/v1/api/v1']) assert.throws(() => new SmschiClient({ apiKey: 'smk_private_value', baseUrl: url }), TypeError);
   for (const url of ['https://smschi.uz/', 'https://example.com/gateway', 'http://localhost:1234', 'http://127.0.0.1:1234', 'http://[::1]:1234']) assert.doesNotThrow(() => new SmschiClient({ apiKey: 'smk_unit', baseUrl: url }));
   const c = new SmschiClient({ apiKey: 'smk_do_not_log' });
   assert(!JSON.stringify(c).includes('smk_do_not_log'));

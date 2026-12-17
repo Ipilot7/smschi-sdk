@@ -4,7 +4,15 @@
 
 **SDK SMSchi:** [JavaScript / TypeScript · npm](https://www.npmjs.com/package/@smschi/sdk) · [Python · PyPI](https://pypi.org/project/smschi-sdk/) · [Dart · pub.dev](https://pub.dev/packages/smschi_sdk)
 
-JavaScript/TypeScript SDK SMSchi, версия **0.1.1**. Node.js **≥22**, ESM и CommonJS, без runtime-зависимостей. Лицензия: **MIT** — полный текст в `LICENSE`.
+JavaScript/TypeScript SDK SMSchi, версия **0.1.2**. Node.js **≥22**, ESM и CommonJS, без runtime-зависимостей. Лицензия: **MIT** — полный текст в `LICENSE`.
+
+## Проверка подключения в версии 0.1.2
+
+Вызов `await client.healthCheck()` выполняет `GET /api/v1/sims` и возвращает `true` даже при пустом списке SIM. Ошибка запроса вызывает исключение. Проверка расходует лимит ключа и не гарантирует готовность телефона к отправке. Для этого проверьте поле `available` у SIM.
+
+Можно передать `https://smschi.uz` или `https://smschi.uz/api/v1`. При HTTP 401 проверьте полный ключ `smk_…`. Код `CLOUDFLARE_1010` означает, что Cloudflare отклонил HTTP-клиент. SDK передаёт свой User-Agent.
+
+`sms.wait()` по умолчанию проверяет статус каждые 3 секунды. При HTTP 429 учитывайте `Retry-After` и увеличьте интервал при параллельных ожиданиях. Если отправка завершилась тайм-аутом, проверьте историю перед повторной отправкой.
 
 ## Установка из npm
 
@@ -19,7 +27,7 @@ npm install @smschi/sdk
 Получите проверенный архив у владельца SDK и установите его в своём проекте:
 
 ```sh
-npm install /absolute/path/to/smschi-sdk-0.1.1.tgz
+npm install /absolute/path/to/smschi-sdk-0.1.2.tgz
 ```
 
 Это установка локального `.tgz`, а не команда установки из реестра. Для получения архива из исходников используется `npm pack`; используйте имя файла из вывода этой команды. TypeScript-декларации поставляются с пакетом; runtime-пакеты и `@types` именно для SDK не нужны. Для Node-проекта TypeScript настройте стандартные типы Node.js либо `lib: ["ES2022", "DOM"]` для `fetch`/`AbortSignal`. Рекомендуемые `module` и `moduleResolution`: `NodeNext`.
@@ -103,7 +111,7 @@ const client = new SmschiClient({
 | `retryDelayMs` | Целое 0–60000 мс, по умолчанию 250; задержка удваивается с каждой повторной попыткой GET |
 | `fetch` | Необязательная реализация стандартного `fetch` |
 
-Не добавляйте `/api/v1` в `baseUrl`: SDK формирует API-пути сам и отклоняет двойной API-префикс. Query string, fragment и `user:password@host` запрещены. Требуется HTTPS; HTTP разрешён только для тестов на `localhost`, `127.0.0.1`, `[::1]`. Префикс вроде `https://gateway.example/smschi` допустим, если прокси действительно обслуживает API под ним.
+В `baseUrl` допустимо окончание `/api/v1`. Query string, fragment и `user:password@host` запрещены. Требуется HTTPS; HTTP разрешён только для тестов на `localhost`, `127.0.0.1`, `[::1]`. Префикс вроде `https://gateway.example/smschi` допустим, если прокси действительно обслуживает API под ним.
 
 Методы отправки, чтения и списков принимают `{ timeoutMs?, signal? }` последним аргументом:
 
@@ -155,7 +163,7 @@ await client.sms.send(item);
 ```js
 const message = await client.sms.wait('message-id', {
   until: 'delivered',    // по умолчанию 'sent'
-  pollIntervalMs: 1000, // по умолчанию 1000
+  pollIntervalMs: 3000, // по умолчанию 3000
   timeoutMs: 60000,     // общий предел ожидания, по умолчанию 60000
   signal: AbortSignal.timeout(65000),
 });

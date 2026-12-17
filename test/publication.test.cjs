@@ -7,7 +7,7 @@ const root=path.resolve(__dirname,'..');
 test('public distribution declares MIT and its public source repository',()=>{
  const pkg=JSON.parse(fs.readFileSync(path.join(root,'package.json'),'utf8'));
  assert.equal(pkg.license,'MIT');assert.notEqual(pkg.private,true);
- assert.equal(pkg.name,'@smschi/sdk');assert.equal(pkg.version,'0.1.1');
+ assert.equal(pkg.name,'@smschi/sdk');assert.equal(pkg.version,'0.1.2');
  assert.equal(pkg.repository.url,'git+https://github.com/Ipilot7/smschi-sdk.git');
  assert(pkg.files.includes('LICENSE'));assert.equal(pkg.publishConfig.access,'public');
 });

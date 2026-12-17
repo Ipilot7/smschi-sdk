@@ -28,8 +28,8 @@ function base(value) {
   let url; try { url = new URL(value); } catch { throw new TypeError('Invalid baseUrl'); }
   const loopback = ['localhost','127.0.0.1','[::1]'].includes(url.hostname);
   if ((url.protocol !== 'https:' && !(url.protocol === 'http:' && loopback)) || url.username || url.password || url.search || url.hash) throw new TypeError('baseUrl requires HTTPS (HTTP is allowed only on loopback), without credentials, query or fragment');
-  const path = url.pathname.replace(/\/+$/, '');
-  if (path.endsWith('/api/v1')) throw new TypeError('baseUrl is the service origin or deployment prefix, not /api/v1');
+  const path = url.pathname.replace(/\/+$/, '').replace(/\/api\/v1$/, '').replace(/\/+$/, '');
+  if (path.endsWith('/api/v1')) throw new TypeError('Repeated /api/v1 in baseUrl');
   return url.origin + path;
 }
 class SmschiApiError extends Error {
@@ -139,7 +139,8 @@ async function parseResponse(response, method, path, input) {
   let data; try { data = JSON.parse(rawText); } catch { if (response.status >= 200 && response.status < 300) throw new SmschiProtocolError(); }
   if (response.status < 200 || response.status >= 300) {
     const raw = object(data) && object(data.error) ? data.error : {};
-    const code = typeof raw.code === 'string' && /^[A-Z][A-Z0-9_]{0,63}$/.test(raw.code) ? raw.code : 'HTTP_' + response.status;
+    const code = typeof raw.code === 'string' && /^[A-Z][A-Z0-9_]{0,63}$/.test(raw.code) ? raw.code :
+      response.status === 403 && rawText.trim() === 'error code: 1010' ? 'CLOUDFLARE_1010' : 'HTTP_' + response.status;
     throw new SmschiApiError({ status: response.status, code, details: object(raw.details) ? raw.details : undefined,
       retryAfterMs: retryAfter(response.headers.get('Retry-After')),
       rateLimit: { limit: headerInteger(response.headers.get('X-RateLimit-Limit')), remaining: headerInteger(response.headers.get('X-RateLimit-Remaining')) } });
@@ -178,13 +179,17 @@ class SmschiClient {
     this.sims = Object.freeze({ list: (options) => this.#request('GET', '/sims', undefined, options) });
     this.tariffs = Object.freeze({ list: (options) => this.#request('GET', '/tariffs', undefined, options) });
   }
+  async healthCheck(options) {
+    await this.sims.list(options);
+    return true;
+  }
   async #wait(id, value) {
     const path = '/sms/' + identifier(id);
     const options = value === undefined ? {} : value;
     keys(options, ['until','pollIntervalMs','timeoutMs','signal'], 'Wait options');
     const until = options.until === undefined ? 'sent' : options.until;
     if (!['sent','delivered'].includes(until)) throw new TypeError('until must be sent or delivered');
-    const interval = integer(options.pollIntervalMs === undefined ? 1000 : options.pollIntervalMs, 1, MAX_TIMER, 'pollIntervalMs');
+    const interval = integer(options.pollIntervalMs === undefined ? 3000 : options.pollIntervalMs, 1, MAX_TIMER, 'pollIntervalMs');
     const { timeoutMs, signal } = requestOptions({ timeoutMs: options.timeoutMs === undefined ? 60000 : options.timeoutMs, signal: options.signal }, 60000);
     const deadline = performance.now() + timeoutMs;
     return withDeadline(async pollingSignal => {
@@ -203,7 +208,7 @@ class SmschiClient {
     const { timeoutMs, signal } = requestOptions(options, this.#timeoutMs);
     const deadline = performance.now() + timeoutMs;
     return withDeadline(async transportSignal => {
-      const headers = { Accept: 'application/json' };
+      const headers = { Accept: 'application/json', 'User-Agent': 'SMSchi-Node/0.1.2' };
       if (path !== '/tariffs') headers['X-API-Key'] = this.#apiKey;
       if (method === 'POST') headers['Content-Type'] = 'application/json';
       for (let attempt = 0; ; attempt++) {
